@@ -1,0 +1,30 @@
+pipeline {
+    agent any
+
+    stages {
+        stage('Checkout') {
+            steps {
+                git branch: 'main', url: 'https://github.com/CyberSenpai2002/Train2.git'
+            }
+        }
+
+        stage('Build Docker Image') {
+            steps {
+                sh 'docker build -t cybersenpai2002/myapp:${BUILD_NUMBER} .'
+            }
+        }
+
+        stage('Push Docker Image') {
+            steps {
+                withCredentials([usernamePassword(credentialsId: 'Dockerhub', usernameVariable: 'DOCKER_USER', passwordVariable: 'DOCKER_PASS')]) {
+                    sh """
+                      echo $DOCKER_PASS | docker login -u $DOCKER_USER --password-stdin
+                      docker push cybersenpai2002/myapp:${BUILD_NUMBER}
+                      docker tag cybersenpai2002/myapp:${BUILD_NUMBER} cybersenpai2002/myapp:latest
+                      docker push cybersenpai2002/myapp:latest
+                    """
+                }
+            }
+        }
+    }
+}
